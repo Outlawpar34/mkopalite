@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definition
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Pillar 2: Validation Blueprints
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['userId', 'amount', 'type', 'category', 'message', 'date']) &&
+             data.keys().size() == 6 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.amount is number && data.amount > 0 &&
+             data.type in ['income', 'expense'] &&
+             data.category in ['stock', 'transport', 'rent', 'utilities', 'personal', 'savings', 'loan', 'other'] &&
+             data.message is string && data.message.size() <= 500 &&
+             data.date is string; // Simplified for prototype
+    }
+
+    // Collections
+    match /users/{userId}/transactions/{transactionId} {
+      // Apply isValidId to path variables
+      allow get: if isOwner(userId) && isValidId(transactionId);
+      allow list: if isOwner(userId); // list doesn't have transactionId yet
+      
+      allow create: if isOwner(userId) && 
+                      isValidId(transactionId) && 
+                      isValidTransaction(incoming()) &&
+                      incoming().userId == userId;
+                      
+      allow update: if isOwner(userId) &&
+                      isValidId(transactionId) &&
+                      isValidTransaction(incoming()) &&
+                      // Action: Edit
+                      incoming().userId == existing().userId &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'category', 'summary', 'message']);
+                      
+      allow delete: if isOwner(userId) && isValidId(transactionId);
+    }
+  }
+}

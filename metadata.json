@@ -1,0 +1,6 @@
+{
+  "name": "MkopaLite",
+  "description": "AI Financial Assistant for the Informal Economy in Kenya. Extract transactions from SMS-style messages, track analytics, and generate credit scores using Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

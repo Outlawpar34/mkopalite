@@ -1,0 +1,24 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A financial transaction for the MKopaLite system",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The user ID" },
+        "message": { "type": "string", "description": "The original SMS message" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string", "enum": ["stock", "transport", "rent", "utilities", "personal", "savings", "loan", "other"] },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "type", "category"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/transactions": {
+      "schema": "Transaction",
+      "description": "Collection of transactions for a specific user"
+    }
+  }
+}
